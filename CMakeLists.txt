@@ -35,6 +35,16 @@ list(REMOVE_DUPLICATES SDKCONFIG_DEFAULTS)
 set(XIAOLING_VER ${PROJECT_VER})
 set(XIAOLING_PROJECT_NAME "xiaoling_v${XIAOLING_VER}")
 
+# Windows 的 CreateProcess 限制整条命令行为 32767 字符。本工程依赖组件较多，
+# 单个编译命令的 include 路径容易超过该上限，表现为 Ninja 报
+# "CreateProcess: The parameter is incorrect. (is the command line too long?)"。
+# 启用 response file 后，编译参数写入 @文件 传递，不受命令行长度限制。
+# 该变量必须在 project() 之前设置，且仅对 Ninja 生成器有效。
+# 用户可通过 -D CMAKE_NINJA_FORCE_RESPONSE_FILE=OFF 关闭。
+if(CMAKE_HOST_WIN32 AND NOT DEFINED CMAKE_NINJA_FORCE_RESPONSE_FILE)
+    set(CMAKE_NINJA_FORCE_RESPONSE_FILE ON)
+endif()
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(${XIAOLING_PROJECT_NAME})
 

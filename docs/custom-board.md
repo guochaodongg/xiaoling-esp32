@@ -396,6 +396,26 @@ python scripts/build.py myvendor/my-custom-board
 - 应用 `sdkconfig_append` 中的编译选项
 - 完成编译并打包固件
 
+#### Windows 构建注意事项
+
+本工程依赖组件较多，单个编译命令的 include 路径较长。Windows 的 `CreateProcess`
+限制整条命令行为 32767 字符，超限时 Ninja 会报：
+
+```
+ninja: fatal: CreateProcess: The parameter is incorrect. (is the command line too long?)
+```
+
+工程根目录的 `CMakeLists.txt` 已在 Windows 上自动启用 CMake/Ninja 的
+response file，编译参数通过 `@文件` 传递，不受命令行长度限制，无需额外操作。
+该设置在 `project()` 之前生效，执行 `idf.py fullclean` 或清除 CMake 缓存后
+仍会自动重新启用。
+
+若同时出现 `ninja: error: failed recompaction: Permission denied`，说明构建
+目录被其他进程占用。VS Code 的 ESP-IDF 扩展会在同一目录启动 `confserver` 与
+`kconfserver` 常驻进程并持有 `build/.ninja_log`。此时关闭 IDE 的 ESP-IDF
+扩展面板或退出 IDE 后重新构建即可；不要在 IDE 构建运行期间用命令行对同一
+`build` 目录并发构建。
+
 ### 6. 创建README.md
 
 在README.md中说明开发板的特性、硬件要求、编译和烧录步骤：
